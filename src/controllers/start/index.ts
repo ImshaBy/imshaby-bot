@@ -312,6 +312,7 @@ async function attemptTokenRetrieval(ctx: any, user: IUser) {
     }
 
     const accessToken = tokenResult.accessToken;
+    logger.info(ctx, 'Access token %s for user %s', accessToken, email);
     const tokenExpiresAt = getTokenExpiration(accessToken);
     const parishKeys = extractParishKeysFromToken(accessToken);
     
@@ -399,7 +400,7 @@ async function sendUserNotFoundErrorToAdmins(ctx: any, email?: string) {
         `Email 📧: ${email || 'Not provided'}\n\n` +
         `📍 Этап памылкі: Запыт дапамогі адміністратара (карыстальнік не знойдзены ў базе даных)\n\n` +
         `Праблема: Карыстальнік націснуў кнопку "Звярнуцца да адміністратара", але запіс карыстальніка не знойдзены ў базе даных. ` +
-        `Магчымыя прычыны: карыстальнік не завершыў рэгістрацыю, даныя былі выдалены, або памылка базы даных.\n\n` +
+        `Магчымыя прычыны: карыстальнік не завяршыў рэгістрацыю, даныя былі выдалены, або памылка базы даных.\n\n` +
         `Калі ласка, праверце статус карыстальніка і дапамажыце з даступам.`;
     
     const adminIds = process.env.ADMIN_IDS;
@@ -463,7 +464,7 @@ async function sendTokenErrorToAdmins(ctx: any, user: IUser) {
         `📍 Этап памылкі: Абмен кода на access token (пасля пацверджання email)\n\n` +
         `Праблема: Карыстальнік пацвердзіў email, але не можа атрымаць access token. ` +
         `Магчымыя прычыны: бэкэнд не адказвае, карыстальнік заблакаваны, або іншыя тэхнічныя праблемы.\n\n` +
-        `Калі ласка, праверце статус карыстальніка і дапамажыце з даступам.`;
+        `Калі ласка, праверце статус карыстальніка і дапамажыце з доступам.`;
     
     const adminIds = process.env.ADMIN_IDS;
     if (!adminIds) {
