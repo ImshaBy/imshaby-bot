@@ -5,6 +5,7 @@ import { getPasswordlessCode } from '../../providers/search-providers';
 import { IParishResult } from '../../providers/search-providers/parish-lookup';
 import { SessionContext } from 'telegram-context';
 import { refreshCurrentParish } from '../../util/parish-service';
+import { IParish } from '../../models/Parish';
 import { parishVolunteers } from '../../util/parish-volunteers';
 import { formatVolunteerList, refreshUsernames } from '../../util/volunteer-contacts';
 
@@ -114,8 +115,12 @@ export const volunteersAction = async (ctx: SessionContext): Promise<void> => {
     try {
         await ctx.answerCbQuery();
 
-        const parishKey = ctx.session.parish?.key;
-        if (!parishKey || !ctx.session.user.observableParishKeys?.includes(parishKey)) {
+        // Resolve the parish from the button's own callback data, not from the last opened card.
+        // ctx.session.parish is deliberately left untouched: listing contacts must not change the current parish.
+        const { p } = JSON.parse((ctx.callbackQuery as any).data);
+        const parish = p ? (ctx.session.parishes as IParish[] | undefined)?.find(item => item.id === p) : undefined;
+        const parishKey = parish?.key;
+        if (!parish || !parishKey || !ctx.session.user.observableParishKeys?.includes(parishKey)) {
             await ctx.reply(ctx.i18n.t('scenes.parishes.volunteers_unavailable'));
             return;
         }
@@ -132,7 +137,7 @@ export const volunteersAction = async (ctx: SessionContext): Promise<void> => {
 
         const refreshed = await refreshUsernames(list, id => ctx.telegram.getChat(id) as any);
         // The title is passed raw: i18n does not escape, formatVolunteerList escapes it once
-        const title = ctx.i18n.t('scenes.parishes.volunteers_title', { title: ctx.session.parish.title });
+        const title = ctx.i18n.t('scenes.parishes.volunteers_title', { title: parish.title });
         const unnamed = ctx.i18n.t('scenes.parishes.volunteer_unnamed');
         await ctx.replyWithHTML(formatVolunteerList(title, refreshed, unnamed), { disable_web_page_preview: true });
     } catch (error) {

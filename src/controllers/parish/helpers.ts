@@ -40,7 +40,7 @@ export function getParishControlMenu(ctx: any, authCode: string, hasVolunteers: 
         rows.push([
             Markup.button.callback(
               ctx.i18n.t('scenes.parishes.volunteers_button'),
-              JSON.stringify({ a: 'volunteers' })
+              JSON.stringify({ a: 'volunteers', p: ctx.session.parish.id })
             )
         ]);
     }

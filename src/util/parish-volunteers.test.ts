@@ -104,3 +104,16 @@ test('normalizes bot emails', () => {
 test('ignores bot users with other emails', () => {
     assert.equal(pickBotAccounts([bot('1', 'x@ex.by', 1)], ['b@ex.by']).size, 0);
 });
+
+test('returnsEmptyWhenRequesterNotInParish', async () => {
+    const { calls, directory } = setup();
+    // c@ex.by is a volunteer, but not of 'lida'
+    assert.deepEqual(await directory.list('lida', 'c@ex.by'), []);
+    // unknown requester
+    assert.deepEqual(await directory.list('lida', 'ghost@ex.by'), []);
+    // a requester who is no longer a volunteer
+    const demoted = { ...volunteer('d@ex.by', ['lida']), registrations: [] as IFusionUser['registrations'] };
+    const { directory: d2 } = setup({ fetchUsers: async () => [...USERS, demoted] });
+    assert.deepEqual(await d2.list('lida', 'd@ex.by'), []);
+    assert.deepEqual(calls.bot, []);
+});

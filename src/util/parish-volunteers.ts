@@ -23,6 +23,13 @@ export function createParishVolunteers(sources: IVolunteerSources) {
             try {
                 const users = await sources.fetchUsers();
                 const requester = normalizeEmail(requesterEmail);
+                // Access is re-checked against fresh data: the session's parish keys may be stale
+                const requesterIsVolunteer = users.some(user => normalizeEmail(user.email) === requester
+                    && isVolunteer(user, sources.applicationId)
+                    && extractParishKeys(user.data?.parishes).includes(parishKey));
+                if (!requester || !requesterIsVolunteer) {
+                    return [];
+                }
                 const emails = users
                     .filter(user => normalizeEmail(user.email) !== requester)
                     .filter(user => isVolunteer(user, sources.applicationId))
