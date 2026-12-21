@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createParishVolunteers, pickBotAccounts } from './parish-volunteers';
+import { IBotAccount, IFusionUser } from './volunteer-directory';
+
+const APP = 'app';
+
+function volunteer(email: string, parishes: unknown, name = 'Name'): IFusionUser {
+    return {
+        email,
+        firstName: name,
+        mobilePhone: '+375291112233',
+        data: { parishes },
+        registrations: [{ applicationId: APP, roles: ['Volunteer'] }],
+    };
+}
+
+const USERS = [volunteer('a@ex.by', ['lida']), volunteer('b@ex.by', ['lida'], 'Bob'), volunteer('c@ex.by', ['other'])];
+
+function setup(overrides: Partial<Parameters<typeof createParishVolunteers>[0]> = {}) {
+    const calls = { fetch: 0, bot: [] as string[][] };
+    const directory = createParishVolunteers({
+        applicationId: APP,
+        fetchUsers: async () => { calls.fetch++; return USERS; },
+        findBotAccounts: async (emails) => { calls.bot.push(emails); return new Map(); },
+        ...overrides,
+    });
+    return { calls, directory };
+}
+
+test('returns volunteers of the parish', async () => {
+    const { directory } = setup();
+    const result = await directory.list('lida', 'a@ex.by');
+    assert.equal(result?.length, 1);
+    assert.equal(result?.[0].name, 'Bob');
+});
+
+test('asks the bot database only for volunteers of this parish', async () => {
+    const { calls, directory } = setup();
+    await directory.list('lida', 'A@ex.by');
+    assert.deepEqual(calls.bot, [['b@ex.by']]);
+});
+
+test('asks FusionAuth on every call', async () => {
+    const { calls, directory } = setup();
+    await directory.list('lida', 'a@ex.by');
+    await directory.list('lida', 'a@ex.by');
+    assert.equal(calls.fetch, 2);
+});
+
+test('returnsNullWhenSearchFails', async () => {
+    const { directory } = setup({ fetchUsers: async () => { throw new Error('401'); } });
+    assert.equal(await directory.list('lida', 'a@ex.by'), null);
+});
+
+test('retriesAfterFailure', async () => {
+    let n = 0;
+    const { directory } = setup({
+        fetchUsers: async () => { if (n++ === 0) { throw new Error('down'); } return USERS; },
+    });
+    assert.equal(await directory.list('lida', 'a@ex.by'), null);
+    assert.equal((await directory.list('lida', 'a@ex.by'))?.length, 1);
+});
+
+test('returns null when the bot database fails', async () => {
+    const { directory } = setup({ findBotAccounts: async () => { throw new Error('mongo'); } });
+    assert.equal(await directory.list('lida', 'a@ex.by'), null);
+});
+
+test('empty list when the requester is alone', async () => {
+    const { calls, directory } = setup();
+    assert.deepEqual(await directory.list('other', 'c@ex.by'), []);
+    assert.deepEqual(calls.bot, []);
+});
+
+test('joinsTelegramByNormalizedEmail', async () => {
+    const account: IBotAccount = { telegramId: '7', username: 'bob', name: null };
+    const { directory } = setup({ findBotAccounts: async () => new Map([['b@ex.by', account]]) });
+    const result = await directory.list('lida', ' A@EX.BY ');
+    assert.deepEqual(result?.[0].telegram, { id: '7', username: 'bob' });
+});
+
+function bot(id: string, email: string, lastActivity: number, emailVerified = true) {
+    return { _id: id, email, username: `u${id}`, name: `n${id}`, lastActivity, emailVerified };
+}
+
+test('prefersMostRecentlyActiveBotUser', () => {
+    const map = pickBotAccounts([bot('1', 'b@ex.by', 1), bot('2', 'b@ex.by', 2)], ['b@ex.by']);
+    assert.equal(map.get('b@ex.by')?.telegramId, '2');
+    const reversed = pickBotAccounts([bot('2', 'b@ex.by', 2), bot('1', 'b@ex.by', 1)], ['b@ex.by']);
+    assert.equal(reversed.get('b@ex.by')?.telegramId, '2');
+});
+
+test('ignores unverified bot users', () => {
+    const map = pickBotAccounts([bot('1', 'b@ex.by', 1, false)], ['b@ex.by']);
+    assert.equal(map.size, 0);
+});
+
+test('normalizes bot emails', () => {
+    const map = pickBotAccounts([bot('1', ' B@Ex.BY ', 1)], ['b@ex.by']);
+    assert.equal(map.get('b@ex.by')?.telegramId, '1');
+});
+
+test('ignores bot users with other emails', () => {
+    assert.equal(pickBotAccounts([bot('1', 'x@ex.by', 1)], ['b@ex.by']).size, 0);
+});

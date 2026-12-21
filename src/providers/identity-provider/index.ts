@@ -1,1 +1,1 @@
-export { registerUser } from './api';
+export { registerUser, searchAllUsers } from './api';
