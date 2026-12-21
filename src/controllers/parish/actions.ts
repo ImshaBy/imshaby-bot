@@ -5,6 +5,8 @@ import { getPasswordlessCode } from '../../providers/search-providers';
 import { IParishResult } from '../../providers/search-providers/parish-lookup';
 import { SessionContext } from 'telegram-context';
 import { refreshCurrentParish } from '../../util/parish-service';
+import { parishVolunteers } from '../../util/parish-volunteers';
+import { formatVolunteerList, refreshUsernames } from '../../util/volunteer-contacts';
 
 
 export const parishAction = async (ctx: SessionContext, noEdit: boolean) => {
@@ -68,7 +70,12 @@ export const parishAction = async (ctx: SessionContext, noEdit: boolean) => {
     text += '\n' + updatePeriodInDays;
 
     // Fetch passwordless code for admin panel access
-    const authCode = await getPasswordlessCode(ctx.session.user.email);
+    // Volunteers are loaded in parallel; list() never throws (null on failure)
+    const [authCode, volunteers] = await Promise.all([
+        getPasswordlessCode(ctx.session.user.email),
+        parishVolunteers.list(ctx.session.parish.key, ctx.session.user.email)
+    ]);
+    const hasVolunteers = (volunteers?.length ?? 0) > 0;
     if (!authCode) {
         logger.error(ctx, 'Failed to get passwordless code for user: %s', ctx.session.user._id);
         await ctx.reply('Error: Failed to generate admin panel link');
@@ -81,12 +88,12 @@ export const parishAction = async (ctx: SessionContext, noEdit: boolean) => {
         const { backKeyboard } = getBackKeyboard(ctx);
         ctx.replyWithHTML(
             `${text} <a href="${ctx.session.parish.imgPath}">.</a>`,
-            getParishControlMenu(ctx, authCode)
+            getParishControlMenu(ctx, authCode, hasVolunteers)
         );
     } else {
         ctx.replyWithHTML(
             `${text} <a href="${ctx.session.parish.imgPath}">.</a>`,
-            getParishControlMenu(ctx, authCode)
+            getParishControlMenu(ctx, authCode, hasVolunteers)
         );
     // ctx.answerCbQuery();
     }
@@ -102,3 +109,38 @@ export const backAction = async (ctx: any) => {
     await ctx.answerCbQuery();
 };
 
+
+export const volunteersAction = async (ctx: SessionContext): Promise<void> => {
+    try {
+        await ctx.answerCbQuery();
+
+        const parishKey = ctx.session.parish?.key;
+        if (!parishKey || !ctx.session.user.observableParishKeys?.includes(parishKey)) {
+            await ctx.reply(ctx.i18n.t('scenes.parishes.volunteers_unavailable'));
+            return;
+        }
+
+        const list = await parishVolunteers.list(parishKey, ctx.session.user.email);
+        if (list === null) {
+            await ctx.reply(ctx.i18n.t('scenes.parishes.volunteers_unavailable'));
+            return;
+        }
+        if (list.length === 0) {
+            await ctx.reply(ctx.i18n.t('scenes.parishes.volunteers_none'));
+            return;
+        }
+
+        const refreshed = await refreshUsernames(list, id => ctx.telegram.getChat(id) as any);
+        // The title is passed raw: i18n does not escape, formatVolunteerList escapes it once
+        const title = ctx.i18n.t('scenes.parishes.volunteers_title', { title: ctx.session.parish.title });
+        const unnamed = ctx.i18n.t('scenes.parishes.volunteer_unnamed');
+        await ctx.replyWithHTML(formatVolunteerList(title, refreshed, unnamed), { disable_web_page_preview: true });
+    } catch (error) {
+        logger.error(ctx, 'Failed to show parish volunteers: %s', error);
+        try {
+            await ctx.reply(ctx.i18n.t('scenes.parishes.volunteers_unavailable'));
+        } catch (replyError) {
+            logger.error(ctx, 'Failed to report volunteers error: %s', replyError);
+        }
+    }
+};
