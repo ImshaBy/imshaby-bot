@@ -39,6 +39,7 @@
     "body-parser": "^1.20.1",
     "concurrently": "^8.2.1",
     "dotenv": "16.3.1",
+    "test": "node --require ts-node/register --test src/util/volunteer-directory.test.ts",
     "eslint": "^8.32.0",
     "eslint-plugin-jsdoc": "^39.6.8",
     "eslint-plugin-no-null": "^1.0.2",
