@@ -136,8 +136,8 @@ export const volunteersAction = async (ctx: SessionContext): Promise<void> => {
         }
 
         const refreshed = await refreshUsernames(list, id => ctx.telegram.getChat(id) as any);
-        // The title is passed raw: i18n does not escape, formatVolunteerList escapes it once
-        const title = ctx.i18n.t('scenes.parishes.volunteers_title', { title: parish.title });
+        // The parish card is already open above, so the list title does not repeat the parish name
+        const title = ctx.i18n.t('scenes.parishes.volunteers_title');
         const unnamed = ctx.i18n.t('scenes.parishes.volunteer_unnamed');
         await ctx.replyWithHTML(formatVolunteerList(title, refreshed, unnamed), { disable_web_page_preview: true });
     } catch (error) {

@@ -48,7 +48,7 @@
       "list_of_parishes": "This is list of your parishes:",
       "back_button": "◀️ Back",
       "volunteers_button": "👥 Parish volunteers",
-      "volunteers_title": "Volunteers of ${title}",
+      "volunteers_title": "Parish volunteers",
       "volunteer_unnamed": "Volunteer",
       "volunteers_unavailable": "Could not load the volunteer list. Please try again later.",
       "volunteers_none": "There are no other volunteers in this parish yet.",

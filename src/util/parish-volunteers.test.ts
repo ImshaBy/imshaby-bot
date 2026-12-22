@@ -117,3 +117,20 @@ test('returnsEmptyWhenRequesterNotInParish', async () => {
     assert.deepEqual(await d2.list('lida', 'd@ex.by'), []);
     assert.deepEqual(calls.bot, []);
 });
+
+function admin(email: string, parishes: unknown): IFusionUser {
+    return { ...volunteer(email, parishes, 'Admin'), registrations: [{ applicationId: APP, roles: ['Admin'] }] };
+}
+
+test('admin of the parish is its volunteer: sees and is seen by the others', async () => {
+    const { calls, directory } = setup({ fetchUsers: async () => [...USERS, admin('adm@ex.by', ['lida']), admin('x@ex.by', ['other'])] });
+    assert.deepEqual((await directory.list('lida', 'adm@ex.by'))?.map(item => item.name), ['Bob', 'Name']);
+    assert.deepEqual((await directory.list('lida', 'a@ex.by'))?.map(item => item.name), ['Admin', 'Bob']);
+    assert.deepEqual(calls.bot, [['a@ex.by', 'b@ex.by'], ['b@ex.by', 'adm@ex.by']]);
+});
+
+test('admin without the parish sees nothing', async () => {
+    const { calls, directory } = setup({ fetchUsers: async () => [...USERS, admin('adm@ex.by', ['other'])] });
+    assert.deepEqual(await directory.list('lida', 'adm@ex.by'), []);
+    assert.deepEqual(calls.bot, []);
+});

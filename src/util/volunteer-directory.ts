@@ -22,6 +22,7 @@ export interface IParishVolunteer {
 }
 
 const VOLUNTEER_ROLE = 'Volunteer';
+const ADMIN_ROLE = 'Admin';
 
 export function normalizeEmail(email: string | undefined | null): string {
     return (email ?? '').trim().toLowerCase();
@@ -55,10 +56,11 @@ export function extractParishKeys(parishes: unknown): string[] {
     return stringValues(parishes);
 }
 
+/** Admin is an internal role: an admin assigned to a parish is its volunteer like any other. */
 export function isVolunteer(user: IFusionUser, applicationId: string): boolean {
     return (user.registrations ?? []).some(
         registration => registration.applicationId === applicationId
-            && (registration.roles ?? []).includes(VOLUNTEER_ROLE),
+            && (registration.roles ?? []).some(role => role === VOLUNTEER_ROLE || role === ADMIN_ROLE),
     );
 }
 

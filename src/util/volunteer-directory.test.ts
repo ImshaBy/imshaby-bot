@@ -45,9 +45,9 @@ test('no parishes gives empty list', () => {
     assert.deepEqual(extractParishKeys('x'), []);
 });
 
-test('volunteer needs the role in the volunteer application', () => {
+test('volunteer or admin role in the volunteer application makes a parish volunteer', () => {
     assert.equal(isVolunteer({ registrations: [{ applicationId: 'app', roles: ['Volunteer'] }] }, 'app'), true);
-    assert.equal(isVolunteer({ registrations: [{ applicationId: 'app', roles: ['Admin'] }] }, 'app'), false);
+    assert.equal(isVolunteer({ registrations: [{ applicationId: 'app', roles: ['Admin'] }] }, 'app'), true);
     assert.equal(isVolunteer({ registrations: [{ applicationId: 'other', roles: ['Volunteer'] }] }, 'app'), false);
     assert.equal(isVolunteer({}, 'app'), false);
 });
@@ -68,10 +68,12 @@ test('lists other volunteers of the parish with phone and telegram', () => {
         volunteer('b@ex.by', { 1: 'lida', 2: 'grodna' }, { firstName: 'B', lastName: 'Бэ', mobilePhone: ' +375 29 1 ' }),
         volunteer('c@ex.by', ['grodna'], { firstName: 'C' }),
         { ...volunteer('d@ex.by', ['lida'], { firstName: 'D' }), registrations: [{ applicationId: APP, roles: ['Admin'] }] },
+        { ...volunteer('e@ex.by', ['lida'], { firstName: 'E' }), registrations: [{ applicationId: APP, roles: ['Editor'] }] },
     ];
     const accounts = bots(['b@ex.by', { telegramId: '222', username: 'b_nick', name: 'B' }]);
     assert.deepEqual(buildParishVolunteers(users, APP, 'lida', 'a@ex.by', accounts), [
         { name: 'B Бэ', phone: '+375 29 1', telegram: { id: '222', username: 'b_nick' } },
+        { name: 'D', phone: null, telegram: null },
     ]);
 });
 
