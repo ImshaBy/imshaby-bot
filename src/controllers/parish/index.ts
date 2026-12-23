@@ -1,7 +1,7 @@
 import { match } from 'telegraf-i18n';
 import { getParishesMenu } from './helpers';
 import { getUserParishes } from '../schedule/helpers';
-import { parishAction, backAction } from './actions';
+import { parishAction, backAction, volunteersAction } from './actions';
 import { getMainKeyboard, getBackKeyboard } from '../../util/keyboards';
 import logger from '../../util/logger';
 import { IParish } from '../../models/Parish';
@@ -64,6 +64,7 @@ parish.action('contact_admin_parish', async (ctx: any) => {
     await ctx.scene.enter('contact');
 });
 
+parish.action(/"a":"volunteers"/, volunteersAction);
 parish.action(/parish/, exposeParish, async (ctx: SessionContext) => await parishAction(ctx, false));
 parish.action(/back/, backAction);
 

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import logger from '../../util/logger';
 import { CONFIG } from '../../config';
+import { IFusionUser } from '../../util/volunteer-directory';
 
 const axiosInstance = axios.create({
     baseURL: `${process.env.ADMINHOST}/api`,
@@ -142,4 +143,31 @@ export async function retrieveAccessToken(email: string): Promise<{
         logger.error(undefined, 'Error retrieving access token for email: %O. Error: %O', email, e);
         return { success: false, error: 'retrieval_failed' };
     }
+}
+
+const SEARCH_PAGE_SIZE = 500;
+
+/**
+ * Loads every FusionAuth user, page by page. Throws on HTTP errors.
+ */
+// Short timeout: the search runs while the parish card is rendered
+const SEARCH_TIMEOUT_MS = 3000;
+
+export async function searchAllUsers(): Promise<IFusionUser[]> {
+    const all: IFusionUser[] = [];
+    for (let startRow = 0; ; startRow += SEARCH_PAGE_SIZE) {
+        const response = await axiosInstance.get('/user/search', {
+            params: { queryString: '*', numberOfResults: SEARCH_PAGE_SIZE, startRow },
+            timeout: SEARCH_TIMEOUT_MS,
+        });
+        const users: IFusionUser[] | undefined = response.data?.users;
+        if (!Array.isArray(users)) {
+            break;
+        }
+        all.push(...users);
+        if (users.length !== SEARCH_PAGE_SIZE) {
+            break;
+        }
+    }
+    return all;
 }

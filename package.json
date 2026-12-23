@@ -11,6 +11,7 @@
     "serve": "yarn tsc && yarn start:prod",
     "serve-qa": "NODE_ENV=qa node dist/index.js",
     "watch-node": "nodemon dist/index.js",
+    "test": "node --require ts-node/register --test src/util/volunteer-directory.test.ts src/util/parish-volunteers.test.ts src/util/volunteer-contacts.test.ts",
     "eslint": "eslint -c .eslintrc.json .",
     "serve-debug": "nodemon --inspect dist/index.js",
     "start:prod": "node dist/index.js",

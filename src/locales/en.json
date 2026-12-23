@@ -47,6 +47,11 @@
       "chosen_parish": "${title}",
       "list_of_parishes": "This is list of your parishes:",
       "back_button": "◀️ Back",
+      "volunteers_button": "👥 Parish volunteers",
+      "volunteers_title": "Parish volunteers",
+      "volunteer_unnamed": "Volunteer",
+      "volunteers_unavailable": "Could not load the volunteer list. Please try again later.",
+      "volunteers_none": "There are no other volunteers in this parish yet.",
       "ask_for_details": "Please click on button above to expand on parish details!",
       "no_parishes": "You currently don't have any parishes assigned to manage. Please contact the administrator to get access to a parish.",
       "contact_admin_button": "✍️ Contact Administrator"
