@@ -1,3 +1,6 @@
+import { format } from 'node:util';
+import { AxiosError, AxiosHeaders } from 'axios';
+import logger from './logger';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createParishVolunteers, pickBotAccounts } from './parish-volunteers';
@@ -133,4 +136,21 @@ test('admin without the parish sees nothing', async () => {
     const { calls, directory } = setup({ fetchUsers: async () => [...USERS, admin('adm@ex.by', ['other'])] });
     assert.deepEqual(await directory.list('lida', 'adm@ex.by'), []);
     assert.deepEqual(calls.bot, []);
+});
+
+test('does not log the FusionAuth key on search failure', async () => {
+    const error = new AxiosError('search failed', 'ETIMEDOUT', {
+        headers: new AxiosHeaders({ Authorization: 'test-secret' }),
+    });
+    const { directory } = setup({ fetchUsers: async () => { throw error; } });
+    const original = logger.error;
+    const messages: string[] = [];
+    try {
+        logger.error = (_, msg, ...args) => { messages.push(format(msg, ...args)); return original(undefined, 'test'); };
+        assert.equal(await directory.list('lida', 'a@ex.by'), null);
+        assert.match(messages.join(' '), /ETIMEDOUT/);
+        assert.doesNotMatch(messages.join(' '), /test-secret/);
+    } finally {
+        logger.error = original;
+    }
 });

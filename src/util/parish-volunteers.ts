@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import User, { IUser } from '../models/User';
 import logger from './logger';
 import {
@@ -47,7 +48,9 @@ export function createParishVolunteers(sources: IVolunteerSources) {
                     botAccounts,
                 );
             } catch (e) {
-                logger.error(undefined, 'Failed to load parish volunteers: %O', e);
+                // Axios errors include the FusionAuth Authorization header.
+                const reason = isAxiosError(e) ? e.response?.status ?? e.code ?? 'HTTP error' : 'source error';
+                logger.error(undefined, 'Failed to load parish volunteers: %s', reason);
                 return null;
             }
         },
