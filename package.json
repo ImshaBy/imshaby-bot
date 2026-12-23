@@ -22,7 +22,7 @@
     "debug": "yarn build && yarn watch-debug",
     "watch": "concurrently -k -p \"[{name}]\" -n \"TypeScript,Node\" -c \"cyan.bold,green.bold\"  \"yarn tsc -w\" \"yarn watch-node\"",
     "watch-debug": "concurrently -k -p \"[{name}]\" -n \"TypeScript,Node\" -c \"cyan.bold,green.bold\" \"yarn tsc -w\" \"yarn serve-debug\"",
-    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org imshaby --project bot-server ./dist && sentry-cli sourcemaps upload --org imshaby --project bot-server ./dist"
+    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org imshaby --project bot-server ./dist && (sentry-cli sourcemaps upload --org imshaby --project bot-server ./dist || echo 'Warning: Sentry source map upload failed. Continuing the build.' >&2)"
   },
   "dependencies": {
     "@sentry/cli": "^2.54.0",
